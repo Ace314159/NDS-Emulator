@@ -9,8 +9,8 @@ use std::{path::PathBuf, time::Instant};
 use nds_core::nds::{self, NDS};
 
 pub struct Display {
-    window: Window,
-    events: std::sync::mpsc::Receiver<(f64, glfw::WindowEvent)>,
+    window: glfw::PWindow,
+    events: glfw::GlfwReceiver<(f64, glfw::WindowEvent)>,
     screen_tex: u32,
 
     imgui_renderer: imgui_opengl_renderer::Renderer,
@@ -27,8 +27,7 @@ impl Display {
     const SCALE: usize = 1;
 
     pub fn new(imgui: &mut imgui::Context) -> Display {
-        let mut glfw = glfw::init(glfw::FAIL_ON_ERRORS).unwrap();
-        glfw.set_error_callback(glfw::FAIL_ON_ERRORS);
+        let mut glfw = glfw::init_no_callbacks().unwrap();
 
         let width = (Display::WIDTH * Display::SCALE) as u32;
         let height = 19 + (Display::HEIGHT * Display::SCALE) as u32; // TODO: Don't hardcode main menu bar height
@@ -37,10 +36,18 @@ impl Display {
             .expect("Failed to create GLFW window!");
         window.make_current();
         window.set_all_polling(true);
-        gl::load_with(|name| window.get_proc_address(name));
+        gl::load_with(|name| {
+            window
+                .get_proc_address(name)
+                .map_or(core::ptr::null(), |f| f as *const core::ffi::c_void)
+        });
 
-        let imgui_renderer =
-            imgui_opengl_renderer::Renderer::new(imgui, |s| window.get_proc_address(s) as _);
+        let imgui_renderer = imgui_opengl_renderer::Renderer::new(imgui, |s| {
+            window
+                .get_proc_address(s)
+                .map_or(core::ptr::null(), |f| f as *const core::ffi::c_void)
+        });
+
         imgui.set_ini_filename(None);
         Self::init_imgui(&window, imgui.io_mut());
         imgui.set_platform_name(Some(imgui::ImString::from(format!(

@@ -1,0 +1,7 @@
+[package]
+name = "free_bios"
+version = "0.1.0"
+authors = ["melon DS"]
+edition = "2021"
+
+[dependencies]

@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use glfw::Key;
 use imgui::*;
 
-use super::{Engine, GraphicsType, NDS};
+use nds_core::nds::{Engine, GraphicsType, NDS};
 pub use windows::*;
 
 pub struct DebugWindow<S>

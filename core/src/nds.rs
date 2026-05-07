@@ -1,7 +1,7 @@
 use crate::likely;
 use std::{
     fs::{self, File, OpenOptions},
-    path::{Path, PathBuf},
+    path::Path,
 };
 
 use crate::arm::ARM;
@@ -125,39 +125,58 @@ impl NDS {
     }
 
     pub fn load_rom(
-        bios7_path: &PathBuf,
-        bios9_path: &PathBuf,
-        firmware_path: &PathBuf,
+        bios7_path: Option<&Path>,
+        bios9_path: Option<&Path>,
+        firmware_path: Option<&Path>,
         rom_path: &Path,
     ) -> Self {
         let save_file_path = rom_path.with_extension("sav");
+
         let save_file = OpenOptions::new()
             .read(true)
             .write(true)
             .create(true)
             .open(&save_file_path)
             .unwrap();
-        let mut firmware_file = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .create(true)
-            .open(&firmware_path)
-            .unwrap();
-        let firmware_bak = PathBuf::from(firmware_path.to_str().unwrap().to_owned() + ".bak");
 
-        let mut firmware_bak_file = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .create(true)
-            .open(&firmware_bak)
-            .unwrap();
-        if firmware_file.metadata().unwrap().len() != firmware_bak_file.metadata().unwrap().len() {
-            std::io::copy(&mut firmware_file, &mut firmware_bak_file).unwrap();
-        }
+        let bios7 = bios7_path
+            .and_then(|path| fs::read(path).ok())
+            .unwrap_or_else(|| free_bios::arm7::BIOS_ARM7_BIN.to_vec());
+
+        let bios9 = bios9_path
+            .and_then(|path| fs::read(path).ok())
+            .unwrap_or_else(|| free_bios::arm9::BIOS_ARM9_BIN.to_vec());
+
+        let firmware_file = if let Some(path) = firmware_path {
+            match OpenOptions::new().read(true).write(true).open(path) {
+                Ok(file) => file,
+                Err(_) => {
+                    fs::write(path, free_bios::firmware::FIRMWARE_DS).unwrap();
+
+                    OpenOptions::new()
+                        .read(true)
+                        .write(true)
+                        .open(path)
+                        .unwrap()
+                }
+            }
+        } else {
+            let firmware_path = std::env::temp_dir().join("freebios_firmware.bin");
+
+            if !firmware_path.exists() {
+                fs::write(&firmware_path, free_bios::firmware::FIRMWARE_DS).unwrap();
+            }
+
+            OpenOptions::new()
+                .read(true)
+                .write(true)
+                .open(&firmware_path)
+                .unwrap()
+        };
 
         NDS::new(
-            fs::read(bios7_path).unwrap(),
-            fs::read(bios9_path).unwrap(),
+            bios7,
+            bios9,
             firmware_file,
             fs::read(rom_path).unwrap(),
             save_file,

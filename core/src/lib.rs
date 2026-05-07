@@ -1,5 +1,10 @@
-#![feature(core_intrinsics)]
+#![cfg_attr(feature = "nightly", feature(core_intrinsics))]
+
+#[cfg(feature = "nightly")]
 use core::intrinsics::{likely, unlikely};
+
+#[cfg(not(feature = "nightly"))]
+use likely_stable::{likely, unlikely};
 
 #[macro_use]
 pub extern crate log;

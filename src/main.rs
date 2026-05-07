@@ -5,7 +5,7 @@ use std::fs::File;
 use std::path::{Path, PathBuf};
 
 use nds_core::log::*;
-use nds_core::nds::{Engine, GraphicsType, NDS};
+use nds_core::nds::NDS;
 use nds_core::simplelog::*;
 
 use debug::*;
@@ -24,6 +24,15 @@ fn main() {
     let bios7_path = PathBuf::from("ROMs/bios7.bin");
     let bios9_path = PathBuf::from("ROMs/bios9.bin");
     let firmware_path = PathBuf::from("ROMs/firmware.bin");
+
+    let bios7_path = bios7_path.exists().then_some(bios7_path);
+    let bios7_path = bios7_path.as_deref();
+
+    let bios9_path = bios9_path.exists().then_some(bios9_path);
+    let bios9_path = bios9_path.as_deref();
+
+    let firmware_path = firmware_path.exists().then_some(firmware_path);
+    let firmware_path = firmware_path.as_deref();
 
     let arm7_file_name = "ROMs/arm7.log";
     let arm9_file_name = "ROMs/arm9.log";
@@ -70,7 +79,7 @@ fn main() {
     }
     CombinedLogger::init(loggers).unwrap();
 
-    let mut nds = NDS::load_rom(&bios7_path, &bios9_path, &firmware_path, rom_path);
+    let mut nds = NDS::load_rom(bios7_path, bios9_path, firmware_path, rom_path);
 
     let mut main_menu_height = 0.0;
     let mut palettes_window = DebugWindow::<PalettesWindowState>::new("Palettes");
@@ -111,12 +120,8 @@ fn main() {
             if let Some(ext) = files_dropped[0].extension() {
                 if let Some(str) = ext.to_str() {
                     if str.to_lowercase() == "nds" {
-                        nds = NDS::load_rom(
-                            &bios7_path,
-                            &bios9_path,
-                            &firmware_path,
-                            &files_dropped[0],
-                        );
+                        nds =
+                            NDS::load_rom(bios7_path, bios9_path, firmware_path, &files_dropped[0]);
                     } else {
                         error!("File is not a .nds file!")
                     }
